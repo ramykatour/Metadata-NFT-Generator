@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NFT Metadata Generator (Single Image)</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .input-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 8px;
+            box-sizing: border-box;
+        }
+        textarea {
+            height: 100px;
+            resize: vertical;
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+            margin-top: 10px;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        .progress {
+            margin-top: 20px;
+            padding: 10px;
+            background: #f5f5f5;
+            border-radius: 4px;
+        }
+        #downloadAll {
+            background: #2196F3;
+        }
+        #downloadAll:hover {
+            background: #0b7dda;
+        }
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <h1>NFT Metadata Generator (Single Image)</h1>
+    
+    <div class="input-group">
+        <label for="collectionName">Collection Name:</label>
+        <input type="text" id="collectionName" value="FiraChain NFTs">
+    </div>
+    
+    <div class="input-group">
+        <label for="baseDescription">Base Description:</label>
+        <textarea id="baseDescription">Unique digital collectible on the FiraChain blockchain. Each NFT represents special access and rewards.</textarea>
+    </div>
+    
+    <div class="input-group">
+        <label for="imageUrl">Image URL (will be same for all NFTs):</label>
+        <input type="text" id="imageUrl" value="https://yourdomain.com/images/nft-image.png">
+    </div>
+    
+    <div class="input-group">
+        <label for="totalNFTs">Number of NFTs to generate:</label>
+        <input type="number" id="totalNFTs" value="500" min="1" max="10000">
+    </div>
+    
+    <div class="input-group">
+        <label>Attributes (comma separated):</label>
+        <div>
+            <label>Trait Types:</label>
+            <input type="text" id="traitTypes" value="Background,Type,Rarity">
+        </div>
+        <div>
+            <label>Possible Values (separate with |):</label>
+            <input type="text" id="traitValues" value="Red|Blue|Green|Purple,Standard|Rare|Legendary,Common|Uncommon|Rare|Epic">
+        </div>
+    </div>
+    
+    <button id="generateBtn">Generate Metadata</button>
+    <button id="downloadAll" class="hidden">Download All as ZIP</button>
+    
+    <div id="progress" class="progress hidden"></div>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <script>
+        document.getElementById('generateBtn').addEventListener('click', generateMetadata);
+        document.getElementById('downloadAll').addEventListener('click', downloadAll);
+        
+        let metadataFiles = [];
+        
+        function generateMetadata() {
+            const collectionName = document.getElementById('collectionName').value;
+            const baseDescription = document.getElementById('baseDescription').value;
+            const imageUrl = document.getElementById('imageUrl').value;
+            const totalNFTs = parseInt(document.getElementById('totalNFTs').value);
+            const traitTypes = document.getElementById('traitTypes').value.split(',').map(t => t.trim());
+            const traitValues = document.getElementById('traitValues').value.split(',').map(v => v.split('|').map(x => x.trim()));
+            
+            metadataFiles = [];
+            const progress = document.getElementById('progress');
+            progress.classList.remove('hidden');
+            progress.innerHTML = 'Generating metadata...';
+            
+            document.getElementById('downloadAll').classList.add('hidden');
+            
+            setTimeout(() => {
+                for (let i = 1; i <= totalNFTs; i++) {
+                    const attributes = [];
+                    
+                    // Generate random attributes
+                    for (let j = 0; j < traitTypes.length; j++) {
+                        if (traitValues[j] && traitValues[j].length > 0) {
+                            const randomValue = traitValues[j][Math.floor(Math.random() * traitValues[j].length)];
+                            attributes.push({
+                                "trait_type": traitTypes[j],
+                                "value": randomValue
+                            });
+                        }
+                    }
+                    
+                    const metadata = {
+                        "name": `${collectionName} #${i}`,
+                        "description": `${baseDescription} This is NFT #${i} in the collection.`,
+                        "image": imageUrl,
+                        "attributes": attributes
+                    };
+                    
+                    metadataFiles.push({
+                        name: `${i}.json`,
+                        content: JSON.stringify(metadata, null, 2)
+                    });
+                    
+                    // Update progress
+                    if (i % 50 === 0 || i === totalNFTs) {
+                        progress.innerHTML = `Generated ${i}/${totalNFTs} metadata files`;
+                    }
+                }
+                
+                progress.innerHTML += '<br>Generation complete!';
+                document.getElementById('downloadAll').classList.remove('hidden');
+            }, 100);
+        }
+        
+        function downloadAll() {
+            const progress = document.getElementById('progress');
+            progress.innerHTML = 'Creating ZIP file...';
+            
+            const zip = new JSZip();
+            const folder = zip.folder("metadata");
+            
+            metadataFiles.forEach(file => {
+                folder.file(file.name, file.content);
+            });
+            
+            zip.generateAsync({type: "blob"}).then(content => {
+                saveAs(content, "nft_metadata.zip");
+                progress.innerHTML += '<br>ZIP file downloaded!';
+            });
+        }
+    </script>
+</body>
+</html>
